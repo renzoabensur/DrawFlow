@@ -76,6 +76,7 @@
     commands.redo.disabled = locked || !future.length;
     generate.textContent = graph.nodes.length ? 'Revisar com IA' : 'Gerar diagrama';
     board.dataset.locked = String(Boolean(locked));
+    $('ai-running').hidden = project?.state !== 'running';
     updateFlowPanel();
   }
 

@@ -171,6 +171,11 @@
 .studio-editor-screen { position: fixed; z-index: 10; inset: 0; width: 100vw; height: 100dvh; background: #fff; }
 .studio-editor-topbar { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: #ffffffed; backdrop-filter: blur(14px); }
 .studio-editor-topbar .studio-back { flex: 0 0 auto; white-space: nowrap; }
+.studio-ai-running { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; padding: 6px 10px; border: 1px solid #d8e4ff; border-radius: 999px; color: #315db8; background: #eef4ff; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.studio-ai-running[hidden] { display: none !important; }
+.studio-ai-running-dot { width: 7px; height: 7px; border-radius: 50%; background: #3975ef; animation: studio-ai-pulse 1.15s ease-in-out infinite; }
+@keyframes studio-ai-pulse { 50% { opacity: .35; transform: scale(.72); box-shadow: 0 0 0 5px #3975ef1f; } }
+@media (prefers-reduced-motion: reduce) { .studio-ai-running-dot { animation: none; } }
 .studio-editor-topbar #studio-title { width: min(30vw, 310px); padding: 8px 10px; }
 .studio-editor-topbar .studio-toolbar-actions { margin-left: auto; flex-wrap: nowrap; }
 .studio-editor-topbar .studio-status { min-width: 0; max-width: 220px; margin: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
