@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light;
+  --paper: #f3f6fb;
+  --surface: #fff;
+  --ink: #1b2740;
+  --muted: #586884;
+  --line: #d8e0ef;
+  --accent: #2855d9;
+  font: 16px/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #111827;
+    --surface: #1b2538;
+    --ink: #e8edf8;
+    --muted: #aab8ce;
+    --line: #36445e;
+    --accent: #a5bdff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.skip { position: fixed; top: -120px; left: 20px; }
+.skip:focus { top: 12px; z-index: 4; padding: 8px; background: var(--surface); }

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DrawFlow</title>
+  <link rel="stylesheet" href="./assets/base.css">
+  <link rel="stylesheet" href="./assets/diagram-editor.css">
+  <script defer src="./assets/diagram-editor.js"></script>
+</head>
+<body class="diagram-page">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<main id="main" class="diagram-studio">
+  <header class="studio-header">
+    <div>
+      <h1>DrawFlow</h1>
+    </div>
+    <button type="button" data-command="new" class="studio-button">Novo projeto</button>
+  </header>
+  <div class="studio-tabs" role="tablist" aria-label="Diagramas">
+    <button id="studio-editor-tab" type="button" role="tab" aria-selected="true" aria-controls="studio-editor">Editor</button>
+    <button id="studio-projects-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="studio-projects">Projetos</button>
+  </div>
+  <p id="studio-status" class="studio-status" role="status"></p>
+  <section id="studio-editor" role="tabpanel" aria-labelledby="studio-editor-tab">
+    <div class="studio-workspace">
+      <div class="studio-toolbar">
+        <input id="studio-title" aria-label="Nome do projeto" maxlength="100" placeholder="Nome do projeto" value="Sem título">
+        <div class="studio-toolbar-actions">
+          <button type="button" data-command="undo" class="studio-button" disabled>Desfazer</button>
+          <button type="button" data-command="redo" class="studio-button" disabled>Refazer</button>
+          <button type="button" data-command="save" class="studio-button studio-primary">Salvar projeto</button>
+        </div>
+      </div>
+      <div class="studio-body">
+        <aside class="studio-palette" aria-label="Formas do diagrama">
+          <h2>Formas</h2>
+          <button type="button" data-shape="process"><span class="studio-shape shape-process"></span>Processo</button>
+          <button type="button" data-shape="decision"><span class="studio-shape shape-decision"></span>Decisão</button>
+          <button type="button" data-shape="database"><span class="studio-shape shape-database"></span>Banco</button>
+          <button type="button" data-shape="terminal"><span class="studio-shape shape-terminal"></span>Início / fim</button>
+          <hr>
+          <button type="button" data-command="connect" aria-pressed="false"><span class="studio-shape shape-arrow">→</span>Conectar</button>
+        </aside>
+        <div class="studio-canvas">
+          <div id="studio-viewport" class="studio-viewport" tabindex="0" aria-label="Área de edição do diagrama">
+            <svg id="studio-board" xmlns="http://www.w3.org/2000/svg" aria-label="Diagrama editável">
+              <defs>
+                <marker id="studio-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#697896"/>
+                </marker>
+              </defs>
+              <g id="studio-edges"></g>
+              <g id="studio-nodes"></g>
+            </svg>
+            <p id="studio-empty">Descreva um fluxo no painel de IA ou adicione uma forma.</p>
+          </div>
+          <div class="studio-zoom" aria-label="Zoom do diagrama">
+            <button type="button" data-command="zoom-out" aria-label="Diminuir zoom">−</button>
+            <output id="studio-zoom">100%</output>
+            <button type="button" data-command="zoom-in" aria-label="Aumentar zoom">+</button>
+            <button type="button" data-command="fit">Enquadrar</button>
+          </div>
+        </div>
+        <aside class="studio-side">
+          <section>
+            <h2>IA do diagrama</h2>
+            <form id="studio-ai-form">
+              <label class="studio-label" for="studio-prompt">O que você quer desenhar ou alterar?</label>
+              <textarea id="studio-prompt" rows="4" maxlength="8000" required placeholder="Ex.: navegador → API → banco. Se o pedido falhar, volte à etapa de pagamento."></textarea>
+              <button id="studio-generate" type="submit" class="studio-button studio-primary">Gerar diagrama</button>
+            </form>
+          </section>
+          <section>
+            <h2>Propriedades</h2>
+            <p id="studio-no-selection" class="studio-help">Selecione um bloco ou uma conexão para editar.</p>
+            <form id="studio-inspector" hidden>
+              <label class="studio-label" for="studio-label">Rótulo</label>
+              <textarea id="studio-label" rows="2" maxlength="240"></textarea>
+              <div id="studio-node-fields">
+                <div class="studio-fields">
+                  <label>Forma<select id="studio-shape"><option value="process">Processo</option><option value="decision">Decisão</option><option value="database">Banco</option><option value="terminal">Início / fim</option></select></label>
+                  <label>Cor<select id="studio-color"><option value="blue">Azul</option><option value="green">Verde</option><option value="amber">Âmbar</option><option value="violet">Violeta</option><option value="slate">Cinza</option></select></label>
+                  <label>Largura<input type="number" id="studio-width" min="72" max="480"></label>
+                  <label>Altura<input type="number" id="studio-height" min="44" max="300"></label>
+                </div>
+              </div>
+              <button type="button" data-command="delete" class="studio-button studio-danger">Remover seleção</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </section>
+  <section id="studio-projects" role="tabpanel" aria-labelledby="studio-projects-tab" hidden>
+    <h2>Projetos salvos</h2>
+    <div id="studio-project-list" class="studio-project-list"></div>
+  </section>
+  <noscript>Ative o JavaScript para usar o editor.</noscript>
+</main>
+</body>
+</html>
