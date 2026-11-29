@@ -12,7 +12,8 @@
 }
 .studio-header { justify-content: space-between; }
 .studio-header h1 { margin: 4px 0 0; font-size: clamp(36px, 5vw, 58px); line-height: 1.1; }
-.studio-header .eyebrow { margin: 0; }
+.studio-brand { display: flex; align-items: center; gap: 12px; }
+.studio-brand img { width: clamp(32px, 5vw, 44px); height: auto; }
 .studio-tabs { margin-top: 22px; border-bottom: 1px solid var(--line); }
 .studio-tabs button, .studio-button, .studio-palette button, .studio-zoom button {
   font: inherit;
