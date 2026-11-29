@@ -7,7 +7,6 @@
   const inspector = $('inspector'), status = $('status'), generate = $('generate');
   const shapes = [...document.querySelectorAll('[data-shape]')];
   const commands = Object.fromEntries([...document.querySelectorAll('[data-command]')].map(button => [button.dataset.command, button]));
-  const tabs = [$('editor-tab'), $('projects-tab')];
   const defaults = {
     process: ['Processo', 'blue', 174, 66],
     decision: ['Decisão', 'amber', 164, 96],
@@ -666,11 +665,11 @@
     }
   });
 
-  function syncUrl(tab) {
+  function syncUrl(home) {
     const url = new URL(location.href);
-    if (project) url.searchParams.set('projeto', project.id);
+    if (!home && project) url.searchParams.set('projeto', project.id);
     else url.searchParams.delete('projeto');
-    url.hash = tab ? 'projetos' : '';
+    url.hash = home ? 'projetos' : '';
     history.replaceState(history.state, '', url);
   }
 
@@ -683,7 +682,7 @@
     project = saved;
     title.value = saved.title;
     dirty = false;
-    syncUrl($('editor').hidden);
+    syncUrl(false);
     return saved;
   }
 
@@ -732,7 +731,7 @@
         }
         project = result;
         controls();
-        if (!$('projects').hidden) listing();
+        if (!$('home').hidden) listing();
       } catch {
         if (project?.id !== id) return;
         say('Reconectando para consultar a geração…');
@@ -800,15 +799,14 @@
     }
   }
 
-  async function open(id, switchToEditor = true) {
+  async function open(id) {
     if (!canLeave()) return;
     busy = true;
     controls();
     try {
       const { project: loaded } = await request(undefined, id);
-      if (switchToEditor) showTab(0);
       reset(loaded);
-      syncUrl(!$('projects').hidden);
+      showEditor();
       fit();
     } catch (error) {
       say(error.message, true);
@@ -834,7 +832,7 @@
         button.type = 'button';
         button.className = 'studio-button';
         button.addEventListener('click', () => {
-          if (project?.id === item.id) showTab(0);
+          if (project?.id === item.id) showEditor();
           else open(item.id);
         });
         card.append(element('h3', item.title), details, button);
@@ -845,37 +843,37 @@
     }
   }
 
-  function showTab(index, updateUrl = true) {
-    for (const [position, tab] of tabs.entries()) {
-      tab.setAttribute('aria-selected', String(position === index));
-      tab.tabIndex = position === index ? 0 : -1;
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = position !== index;
-    }
-    if (updateUrl) syncUrl(index);
-    if (index === 1) listing();
+  function showEditor() {
+    $('home').hidden = true;
+    $('editor').hidden = false;
+    document.body.classList.add('is-editing');
+    syncUrl(false);
+    fit();
   }
 
-  for (const [index, tab] of tabs.entries()) {
-    tab.addEventListener('click', () => showTab(index));
-    tab.addEventListener('keydown', event => {
-      const next = { ArrowRight: 1 - index, ArrowLeft: 1 - index, Home: 0, End: 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      showTab(next);
-      tabs[next].focus();
-    });
+  function showHome() {
+    $('editor').hidden = true;
+    $('home').hidden = false;
+    document.body.classList.remove('is-editing');
+    syncUrl(true);
+    listing();
   }
 
   commands.new.addEventListener('click', () => {
     if (!canLeave()) return;
     reset();
-    showTab(0);
+    showEditor();
     title.focus();
     title.select();
+  });
+  commands.home.addEventListener('click', () => {
+    if (!canLeave()) return;
+    if (dirty) reset(project);
+    showHome();
   });
 
   const initialId = new URLSearchParams(location.search).get('projeto');
   reset();
-  showTab(location.hash === '#projetos' ? 1 : 0, false);
-  if (initialId) open(initialId, false);
+  if (initialId) open(initialId);
+  else showHome();
 })();

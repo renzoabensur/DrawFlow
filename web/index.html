@@ -12,25 +12,25 @@
 <body class="diagram-page">
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <main id="main" class="diagram-studio">
+  <section id="studio-home" class="studio-home">
   <header class="studio-header">
     <h1 class="studio-brand"><img src="./assets/favicon.svg" alt="" width="44" height="44">DrawFlow</h1>
     <button type="button" data-command="new" class="studio-button">Novo projeto</button>
   </header>
-  <div class="studio-tabs" role="tablist" aria-label="Diagramas">
-    <button id="studio-editor-tab" type="button" role="tab" aria-selected="true" aria-controls="studio-editor">Editor</button>
-    <button id="studio-projects-tab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="studio-projects">Projetos</button>
-  </div>
-  <p id="studio-status" class="studio-status" role="status"></p>
-  <section id="studio-editor" role="tabpanel" aria-labelledby="studio-editor-tab">
-    <div class="studio-workspace">
-      <div class="studio-toolbar">
+    <h2>Seus diagramas</h2>
+    <div id="studio-project-list" class="studio-project-list"></div>
+  </section>
+  <section id="studio-editor" class="studio-editor-screen" hidden aria-label="Editor de diagrama">
+      <header class="studio-editor-topbar">
+        <button type="button" data-command="home" class="studio-button studio-back">← <span>Diagramas</span></button>
         <input id="studio-title" aria-label="Nome do projeto" maxlength="100" placeholder="Nome do projeto" value="Sem título">
         <div class="studio-toolbar-actions">
           <button type="button" data-command="undo" class="studio-button" disabled>Desfazer</button>
           <button type="button" data-command="redo" class="studio-button" disabled>Refazer</button>
           <button type="button" data-command="save" class="studio-button studio-primary">Salvar projeto</button>
         </div>
-      </div>
+        <p id="studio-status" class="studio-status" role="status"></p>
+      </header>
       <div class="studio-body">
         <aside class="studio-palette" aria-label="Formas do diagrama">
           <h2>Formas</h2>
@@ -109,11 +109,6 @@
           </section>
         </aside>
       </div>
-    </div>
-  </section>
-  <section id="studio-projects" role="tabpanel" aria-labelledby="studio-projects-tab" hidden>
-    <h2>Projetos salvos</h2>
-    <div id="studio-project-list" class="studio-project-list"></div>
   </section>
   <noscript>Ative o JavaScript para usar o editor.</noscript>
 </main>
