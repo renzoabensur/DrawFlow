@@ -229,12 +229,16 @@
     const width = Math.max(850, ...graph.nodes.map(node => node.x + node.width + 140));
     const height = Math.max(650, ...graph.nodes.map(node => node.y + node.height + 120));
     board.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    board.setAttribute('width', width * zoom);
-    board.setAttribute('height', height * zoom);
+    sizeBoard(width, height);
     const byId = new Map(graph.nodes.map(node => [node.id, node]));
     $('edges').replaceChildren(...graph.edges.map(edge => renderEdge(edge, byId)));
     $('nodes').replaceChildren(...graph.nodes.map(renderNode));
     $('empty').hidden = graph.nodes.length > 0;
+  }
+
+  function sizeBoard(width, height) {
+    board.setAttribute('width', width * zoom);
+    board.setAttribute('height', height * zoom);
     $('zoom').textContent = Math.round(zoom * 100) + '%';
   }
 
@@ -242,14 +246,44 @@
     return new DOMPoint(clientX, clientY).matrixTransform(board.getScreenCTM().inverse());
   }
 
-  function changeZoom(value) {
-    const old = zoom;
+  function changeZoom(value, pointer) {
+    const previous = zoom;
     zoom = clamp(value, .12, 2.4);
-    const centerX = viewport.scrollLeft + viewport.clientWidth / 2;
-    const centerY = viewport.scrollTop + viewport.clientHeight / 2;
-    draw();
-    viewport.scrollTo(centerX * zoom / old - viewport.clientWidth / 2, centerY * zoom / old - viewport.clientHeight / 2);
+    if (previous === zoom) return;
+    const rect = viewport.getBoundingClientRect();
+    const x = pointer ? pointer.clientX - rect.left : viewport.clientWidth / 2;
+    const y = pointer ? pointer.clientY - rect.top : viewport.clientHeight / 2;
+    const targetX = (viewport.scrollLeft + x) * zoom / previous - x;
+    const targetY = (viewport.scrollTop + y) * zoom / previous - y;
+    const { width, height } = board.viewBox.baseVal;
+    sizeBoard(width, height);
+    viewport.scrollTo(targetX, targetY);
   }
+
+  let gestureZoom;
+  viewport.addEventListener('wheel', event => {
+    const mode = event.deltaMode;
+    const vertical = event.deltaY;
+    // A pinch is a modified wheel event in Chromium. Fine pixel steps also
+    // support a vertical two-finger slide on precision trackpads.
+    const fineScroll = mode === 0 && Math.abs(vertical) < 45 && Math.abs(vertical) > Math.abs(event.deltaX);
+    if (!event.ctrlKey && !event.metaKey && !fineScroll) return;
+    if (!vertical) return;
+    event.preventDefault();
+    if (gestureZoom !== undefined) return;
+    const pixels = vertical * (mode === 1 ? 16 : mode === 2 ? viewport.clientHeight : 1);
+    changeZoom(zoom * Math.exp(-clamp(pixels, -160, 160) / 360), event);
+  }, { passive: false });
+  viewport.addEventListener('gesturestart', event => {
+    event.preventDefault();
+    gestureZoom = zoom;
+  }, { passive: false });
+  viewport.addEventListener('gesturechange', event => {
+    if (gestureZoom === undefined || !Number.isFinite(event.scale)) return;
+    event.preventDefault();
+    changeZoom(gestureZoom * event.scale, event);
+  }, { passive: false });
+  viewport.addEventListener('gestureend', () => { gestureZoom = undefined; });
 
   function fit() {
     if (!graph.nodes.length) {
@@ -410,6 +444,7 @@
   commands['zoom-in'].addEventListener('click', () => changeZoom(zoom * 1.2));
   commands['zoom-out'].addEventListener('click', () => changeZoom(zoom / 1.2));
   commands.fit.addEventListener('click', fit);
+  commands['focus-ai'].addEventListener('click', () => prompt.focus());
   document.addEventListener('keydown', event => {
     if ($('editor').hidden) return;
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {

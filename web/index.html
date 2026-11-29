@@ -52,11 +52,16 @@
               <g id="studio-edges"></g>
               <g id="studio-nodes"></g>
             </svg>
-            <p id="studio-empty">Descreva um fluxo no painel de IA ou adicione uma forma.</p>
           </div>
-          <div class="studio-zoom" aria-label="Zoom do diagrama">
+          <div id="studio-empty">
+            <span class="studio-empty-symbol" aria-hidden="true"></span>
+            <strong>Pronto para desenhar</strong>
+            <p>Descreva uma arquitetura ou adicione uma forma para começar.</p>
+            <button type="button" data-command="focus-ai" class="studio-button">Descrever fluxo</button>
+          </div>
+          <div class="studio-zoom" aria-label="Zoom do diagrama" title="Gestos de dois dedos ou Ctrl + roda do mouse">
             <button type="button" data-command="zoom-out" aria-label="Diminuir zoom">−</button>
-            <output id="studio-zoom">100%</output>
+            <output id="studio-zoom" aria-label="Nível de zoom">100%</output>
             <button type="button" data-command="zoom-in" aria-label="Aumentar zoom">+</button>
             <button type="button" data-command="fit">Enquadrar</button>
           </div>

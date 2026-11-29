@@ -1,7 +1,7 @@
 .diagram-studio {
-  width: min(100%, 1480px);
+  width: min(100%, 1560px);
   margin-inline: auto;
-  padding: 30px clamp(12px, 2vw, 30px) 52px;
+  padding: 20px clamp(12px, 2.5vw, 38px) 44px;
   text-align: left;
 }
 .diagram-studio [hidden] { display: none !important; }
@@ -10,11 +10,11 @@
   align-items: center;
   gap: 8px;
 }
-.studio-header { justify-content: space-between; }
-.studio-header h1 { margin: 4px 0 0; font-size: clamp(36px, 5vw, 58px); line-height: 1.1; }
-.studio-brand { display: flex; align-items: center; gap: 12px; }
-.studio-brand img { width: clamp(32px, 5vw, 44px); height: auto; }
-.studio-tabs { margin-top: 22px; border-bottom: 1px solid var(--line); }
+.studio-header { justify-content: space-between; min-height: 48px; }
+.studio-header h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); line-height: 1; letter-spacing: -.045em; }
+.studio-brand { display: flex; align-items: center; gap: 9px; }
+.studio-brand img { width: clamp(29px, 4vw, 36px); height: auto; }
+.studio-tabs { gap: 19px; margin-top: 13px; border-bottom: 1px solid var(--line); }
 .studio-tabs button, .studio-button, .studio-palette button, .studio-zoom button {
   font: inherit;
   font-size: 13px;
@@ -25,19 +25,21 @@
   padding: 8px 11px;
   cursor: pointer;
 }
-.studio-tabs button { background: transparent; border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
-.studio-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 650; }
+.studio-tabs button { padding: 8px 1px; background: transparent; color: var(--muted); border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+.studio-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 700; }
 .diagram-studio button:disabled { opacity: .46; cursor: default; }
-.studio-primary { color: white; background: #2855d9; border-color: #2855d9; }
+.studio-button:hover, .studio-palette button:hover, .studio-zoom button:hover { background: var(--panel); }
+.studio-primary { color: white; background: var(--accent); border-color: var(--accent); }
+.studio-primary:hover { background: #183aac; }
 .studio-danger { color: #bb4347; }
-.studio-status { min-height: 1.4em; margin: 9px 0; color: var(--muted); font-size: 13px; }
+.studio-status { min-height: 1.4em; margin: 5px 0; color: var(--muted); font-size: 13px; }
 .studio-status[data-error="true"] { color: #bf494d; }
-.studio-workspace { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.studio-toolbar { flex-wrap: wrap; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.studio-workspace { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: 0 14px 42px #1720340a; }
+.studio-toolbar { flex-wrap: wrap; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .studio-toolbar-actions { flex-wrap: wrap; }
-.studio-body { display: grid; grid-template-columns: 125px minmax(0, 1fr) 250px; min-height: min(630px, 72vh); }
-.studio-palette { padding: 14px 9px; border-inline-end: 1px solid var(--line); }
-.studio-side { padding: 15px 13px; border-inline-start: 1px solid var(--line); }
+.studio-body { display: grid; grid-template-columns: 136px minmax(0, 1fr) 268px; min-height: min(680px, 75vh); }
+.studio-palette { padding: 17px 10px; background: var(--panel); border-inline-end: 1px solid var(--line); }
+.studio-side { padding: 17px 14px; border-inline-start: 1px solid var(--line); }
 .studio-side section + section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 15px; }
 .studio-palette h2, .studio-side h2 { margin: 0 0 10px; font-size: 14px; }
 .studio-palette h2 { padding-inline: 5px; }
@@ -55,26 +57,39 @@
   position: absolute;
   inset: 0;
   overflow: auto;
-  background: var(--paper);
-  background-image: radial-gradient(var(--line) 1px, transparent 1px);
-  background-size: 19px 19px;
+  background-color: #fff;
+  background-image: radial-gradient(#dfe4ef 1px, transparent 1px);
+  background-size: 20px 20px;
+  overscroll-behavior: contain;
 }
 #studio-board { display: block; user-select: none; }
 #studio-empty {
   position: absolute;
-  top: 34px;
-  left: 22px;
-  max-width: min(310px, calc(100% - 44px));
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 25px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--surface);
-  color: var(--muted);
-  font-size: 13px;
+  text-align: center;
+  box-shadow: 0 12px 28px #1829400b;
   pointer-events: none;
 }
-.studio-zoom { position: absolute; bottom: 13px; right: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+#studio-empty button { pointer-events: auto; }
+#studio-empty strong { display: block; font-size: 17px; letter-spacing: -.02em; }
+#studio-empty p { color: var(--muted); margin: 6px 0 13px; font-size: 13px; }
+.studio-empty-symbol {
+  display: block;
+  width: 24px;
+  height: 15px;
+  margin: 4px auto 14px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 5px -5px 0 -1px var(--accent-soft), 5px -5px 0 1px #bacafd;
+}
+.studio-zoom { position: absolute; bottom: 13px; left: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: 0 3px 16px #1527490e; }
 .studio-zoom button { padding: 4px 7px; }
 .studio-zoom output { min-width: 37px; text-align: center; color: var(--muted); font-size: 12px; }
 .studio-stroke { fill: none; stroke: #697896; stroke-width: 2; pointer-events: none; }
@@ -103,8 +118,8 @@
   color: var(--ink);
   background: var(--surface);
 }
-#studio-title { width: min(100%, 290px); font-weight: 650; }
-.studio-side textarea { resize: vertical; }
+#studio-title { width: min(100%, 290px); font-weight: 700; background: var(--panel); }
+.studio-side textarea { resize: vertical; background: var(--panel); }
 .studio-side form > button { margin-top: 7px; }
 .studio-label, .studio-fields label, .studio-help { color: var(--muted); font-size: 12px; }
 .studio-label { display: block; margin-bottom: 4px; }
