@@ -82,6 +82,12 @@ def normalize_graph(graph):
     node_ids = {node['id'] for node in clean['nodes']}
     if any({edge['source'], edge['target']} - node_ids for edge in clean['edges']):
         raise DiagramError('Todas as conexões precisam apontar para blocos do diagrama.')
+    flow = graph.get('flow', [])
+    if not isinstance(flow, list) or len(flow) > 200 or any(not isinstance(identifier, str) for identifier in flow):
+        raise DiagramError('A sequência do fluxo é inválida.')
+    if any(identifier not in node_ids for identifier in flow):
+        raise DiagramError('Todas as etapas do fluxo precisam apontar para blocos do diagrama.')
+    clean['flow'] = list(flow)
     return clean
 
 

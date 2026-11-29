@@ -52,6 +52,7 @@
                 </defs>
                 <g id="studio-edges"></g>
                 <g id="studio-nodes"></g>
+                <g id="studio-flow" aria-hidden="true"></g>
               </svg>
               <div id="studio-marquee" hidden aria-hidden="true"></div>
             </div>
@@ -77,6 +78,17 @@
               <textarea id="studio-prompt" rows="4" maxlength="8000" required placeholder="Ex.: navegador → API → banco. Se o pedido falhar, volte à etapa de pagamento."></textarea>
               <button id="studio-generate" type="submit" class="studio-button studio-primary">Gerar diagrama</button>
             </form>
+          </section>
+          <section>
+            <h2>Fluxo animado</h2>
+            <p class="studio-help">Monte a sequência e acompanhe a chamada bloco a bloco.</p>
+            <div class="studio-flow-controls">
+              <button id="studio-flow-configure" type="button" class="studio-button" aria-pressed="false">Configurar fluxo</button>
+              <button id="studio-flow-play" type="button" class="studio-button studio-primary" disabled>▶ Play</button>
+              <button id="studio-flow-stop" type="button" class="studio-button" disabled>Parar</button>
+            </div>
+            <ol id="studio-flow-steps" class="studio-flow-steps" aria-label="Etapas do fluxo"></ol>
+            <p id="studio-flow-hint" class="studio-help" aria-live="polite">Clique em “Configurar fluxo” e selecione os blocos na ordem desejada.</p>
           </section>
           <section>
             <h2>Propriedades</h2>

@@ -20,6 +20,7 @@
   let graph = { nodes: [], edges: [] };
   let project = null, dirty = false, busy = false, selected = null;
   let connecting = false, source = null, drag = null, zoom = 1;
+  let flowConfiguring = false, flowPlaying = false, flowCurrent = null, flowFrame = 0, flowStarted = 0, flowRenderedIndex = -1;
   let insetX = 0, insetY = 0;
   let past = [], future = [], pollTimer;
 
@@ -76,6 +77,7 @@
     commands.redo.disabled = locked || !future.length;
     generate.textContent = graph.nodes.length ? 'Revisar com IA' : 'Gerar diagrama';
     board.dataset.locked = String(Boolean(locked));
+    updateFlowPanel();
   }
 
   function currentItem() {
@@ -86,6 +88,100 @@
     selected = id ? { kind, ids: new Set([id]) } : null;
     updateInspector();
     draw();
+  }
+
+  function updateFlowPanel() {
+    const list = $('flow-steps');
+    const byId = new Map(graph.nodes.map(node => [node.id, node]));
+    list.replaceChildren(...(graph.flow || []).map((id, index) => {
+      const row = element('li');
+      row.className = id === flowCurrent ? 'is-current' : '';
+      const label = element('span', `${index + 1}. ${byId.get(id)?.label || 'Bloco removido'}`);
+      const actions = element('span');
+      actions.className = 'studio-flow-step-actions';
+      for (const [text, action, disabled] of [
+        ['↑', 'up', index === 0], ['↓', 'down', index === graph.flow.length - 1], ['×', 'remove', false],
+      ]) {
+        const button = element('button', text);
+        button.type = 'button';
+        button.dataset.flowAction = action;
+        button.dataset.flowIndex = String(index);
+        button.setAttribute('aria-label', action === 'up' ? 'Mover etapa para cima' : action === 'down' ? 'Mover etapa para baixo' : `Remover ${byId.get(id)?.label || 'etapa'}`);
+        button.disabled = disabled || flowPlaying || busy || project?.state === 'running';
+        actions.append(button);
+      }
+      row.append(label, actions);
+      return row;
+    }));
+    $('flow-configure').setAttribute('aria-pressed', String(flowConfiguring));
+    $('flow-configure').textContent = flowConfiguring ? 'Concluir sequência' : 'Configurar fluxo';
+    $('flow-play').disabled = flowPlaying || graph.flow.length < 2;
+    $('flow-play').disabled ||= busy || project?.state === 'running';
+    $('flow-stop').disabled = !flowPlaying;
+    $('flow-configure').disabled = busy || project?.state === 'running' || flowPlaying;
+    $('flow-hint').textContent = flowConfiguring
+      ? 'Clique nos blocos na ordem do fluxo. Clique em um bloco novamente para adicioná-lo outra vez.'
+      : graph.flow.length ? `${graph.flow.length} etapas configuradas. A sequência será salva com o projeto.`
+        : 'Clique em “Configurar fluxo” e selecione os blocos na ordem desejada.';
+  }
+
+  function addFlowStep(id) {
+    if (!flowConfiguring) return false;
+    if (graph.flow.length >= 200) return true;
+    commit(() => { graph.flow.push(id); });
+    return true;
+  }
+
+  function stopFlow() {
+    flowPlaying = false;
+    flowCurrent = null;
+    flowRenderedIndex = -1;
+    cancelAnimationFrame(flowFrame);
+    updateFlowPanel();
+    draw();
+  }
+
+  function playFlow() {
+    if (graph.flow.length < 2 || flowPlaying) return;
+    flowConfiguring = false;
+    flowPlaying = true;
+    flowStarted = performance.now();
+    flowCurrent = graph.flow[0];
+    flowRenderedIndex = -1;
+    updateFlowPanel();
+    draw();
+    const tick = now => {
+      if (!flowPlaying) return;
+      const elapsed = now - flowStarted;
+      const duration = 900;
+      const progress = elapsed / duration;
+      const index = Math.min(graph.flow.length - 1, Math.floor(progress));
+      const fraction = index === graph.flow.length - 1 ? 0 : progress - index;
+      if (index !== flowRenderedIndex) {
+        flowRenderedIndex = index;
+        flowCurrent = graph.flow[index];
+        updateFlowPanel();
+        draw();
+      }
+      const current = graph.nodes.find(node => node.id === graph.flow[index]);
+      const next = graph.nodes.find(node => node.id === graph.flow[Math.min(index + 1, graph.flow.length - 1)]);
+      if (!current || !next) return stopFlow();
+      const a = center(current), b = center(next);
+      const dot = $('flow').querySelector('.studio-flow-dot');
+      if (dot) {
+        dot.setAttribute('cx', a[0] + (b[0] - a[0]) * fraction);
+        dot.setAttribute('cy', a[1] + (b[1] - a[1]) * fraction);
+      }
+      if (progress >= graph.flow.length - 1) {
+        flowPlaying = false;
+        flowCurrent = graph.flow.at(-1);
+        updateFlowPanel();
+        draw();
+        return;
+      }
+      flowFrame = requestAnimationFrame(tick);
+    };
+    flowFrame = requestAnimationFrame(tick);
   }
 
   function updateInspector() {
@@ -117,6 +213,7 @@
   }
 
   function commit(change) {
+    if (flowPlaying) stopFlow();
     checkpoint();
     change();
     markDirty();
@@ -176,7 +273,7 @@
 
   function renderNode(node) {
     const group = svg('g', {
-      class: 'studio-node' + ((selected?.kind === 'nodes' && selected.ids.has(node.id)) || source === node.id ? ' is-selected' : ''),
+      class: 'studio-node' + ((selected?.kind === 'nodes' && selected.ids.has(node.id)) || source === node.id ? ' is-selected' : '') + (flowCurrent === node.id ? ' is-flow-current' : ''),
       'data-node': node.id, 'data-color': node.color, transform: `translate(${node.x} ${node.y})`,
       tabindex: 0, role: 'button', 'aria-label': node.label || 'Bloco sem rótulo',
     });
@@ -239,6 +336,18 @@
     const byId = new Map(graph.nodes.map(node => [node.id, node]));
     $('edges').replaceChildren(...graph.edges.map(edge => renderEdge(edge, byId)));
     $('nodes').replaceChildren(...graph.nodes.map(renderNode));
+    const flow = $('flow');
+    const route = (graph.flow || []).map(id => byId.get(id)).filter(Boolean);
+    const routeLines = route.slice(1).map((node, index) => {
+      const from = center(route[index]), to = center(node);
+      return svg('path', { class: 'studio-flow-route', d: `M${from[0]} ${from[1]} L${to[0]} ${to[1]}` });
+    });
+    if (flowPlaying && route.length) {
+      const node = byId.get(flowCurrent) || route[0], [x, y] = center(node);
+      routeLines.push(svg('circle', { class: 'studio-flow-dot', cx: x, cy: y, r: 8 }));
+    }
+    flow.replaceChildren(...routeLines);
+    updateFlowPanel();
     $('empty').hidden = graph.nodes.length > 0;
   }
 
@@ -357,6 +466,7 @@
       activateNode(node.dataset.node);
       return;
     }
+    if (node && addFlowStep(node.dataset.node)) return;
     if (!node && event.pointerType === 'touch') {
       select(null);
       return;
@@ -433,7 +543,8 @@
     if (board.dataset.locked === 'true' || !['Enter', ' '].includes(event.key)) return;
     const node = event.target.closest('[data-node]');
     const edge = event.target.closest('[data-edge]');
-    if (node) activateNode(node.dataset.node);
+    if (node && flowConfiguring) addFlowStep(node.dataset.node);
+    else if (node) activateNode(node.dataset.node);
     else if (edge && !connecting) select('edges', edge.dataset.edge);
     else return;
     event.preventDefault();
@@ -445,7 +556,10 @@
     const { kind, ids } = selected;
     commit(() => {
       graph[kind] = graph[kind].filter(item => !ids.has(item.id));
-      if (kind === 'nodes') graph.edges = graph.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target));
+      if (kind === 'nodes') {
+        graph.edges = graph.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target));
+        graph.flow = (graph.flow || []).filter(id => !ids.has(id));
+      }
       selected = null;
       stopConnecting();
     });
@@ -477,6 +591,33 @@
       say(source ? 'Selecione o bloco de destino.' : 'Selecione o bloco de origem.');
     }
     draw();
+  });
+
+  $('flow-configure').addEventListener('click', () => {
+    flowConfiguring = !flowConfiguring;
+    if (flowConfiguring) {
+      flowPlaying = false;
+      cancelAnimationFrame(flowFrame);
+      flowCurrent = null;
+      stopConnecting();
+    }
+    updateFlowPanel();
+    draw();
+  });
+  $('flow-play').addEventListener('click', playFlow);
+  $('flow-stop').addEventListener('click', stopFlow);
+  $('flow-steps').addEventListener('click', event => {
+    const button = event.target.closest('[data-flow-action]');
+    if (!button || flowPlaying) return;
+    const index = Number(button.dataset.flowIndex);
+    const next = [...graph.flow];
+    if (button.dataset.flowAction === 'remove') next.splice(index, 1);
+    else {
+      const target = index + (button.dataset.flowAction === 'up' ? -1 : 1);
+      if (target < 0 || target >= next.length) return;
+      [next[index], next[target]] = [next[target], next[index]];
+    }
+    commit(() => { graph.flow = next; });
   });
 
   function changeField(name) {
@@ -574,7 +715,9 @@
         }
         if (result.state === 'succeeded') {
           checkpoint();
+          const previousFlow = graph.flow || [];
           graph = copy(result.graph);
+          graph.flow = previousFlow.filter(id => graph.nodes.some(node => node.id === id));
           title.value = result.title;
           selected = null;
           stopConnecting();
@@ -626,12 +769,17 @@
   function reset(loaded = null) {
     clearTimeout(pollTimer);
     project = loaded;
-    graph = loaded ? copy(loaded.graph) : { nodes: [], edges: [] };
+    graph = loaded ? copy(loaded.graph) : { nodes: [], edges: [], flow: [] };
+    graph.flow = Array.isArray(graph.flow) ? graph.flow.filter(id => graph.nodes.some(node => node.id === id)) : [];
     title.value = loaded?.title || 'Sem título';
     prompt.value = '';
     selected = null;
     dirty = false;
     drag = null;
+    flowConfiguring = false;
+    flowPlaying = false;
+    flowCurrent = null;
+    cancelAnimationFrame(flowFrame);
     past = [];
     future = [];
     zoom = 1;

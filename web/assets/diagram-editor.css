@@ -41,6 +41,19 @@
 .studio-palette { padding: 17px 10px; background: var(--panel); border-inline-end: 1px solid var(--line); }
 .studio-side { padding: 17px 14px; border-inline-start: 1px solid var(--line); }
 .studio-side section + section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 15px; }
+.studio-flow-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.studio-flow-controls .studio-button { padding: 6px 8px; font-size: 12px; }
+.studio-flow-steps { display: grid; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
+.studio-flow-steps:empty { display: none; }
+.studio-flow-steps li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding: 5px 6px 5px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 11px; }
+.studio-flow-steps li.is-current { border-color: #3976e8; background: #eaf1ff; color: #194da6; }
+.studio-flow-steps li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-flow-step-actions { display: flex; flex: 0 0 auto; gap: 2px; }
+.studio-flow-step-actions button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; color: var(--muted); background: transparent; cursor: pointer; }
+.studio-flow-step-actions button:hover { color: var(--ink); background: var(--panel); }
+.studio-flow-route { fill: none; stroke: #4580ef; stroke-width: 3; stroke-dasharray: 7 7; opacity: .55; pointer-events: none; }
+.studio-flow-dot { fill: #1673ff; stroke: white; stroke-width: 3; filter: drop-shadow(0 1px 5px #126affaa); pointer-events: none; }
+.studio-node.is-flow-current .block { stroke: #1673ff; stroke-width: 4px; filter: drop-shadow(0 0 9px #1680ffb0); }
 .studio-palette h2, .studio-side h2 { margin: 0 0 10px; font-size: 14px; }
 .studio-palette h2 { padding-inline: 5px; }
 .studio-palette button { display: flex; align-items: center; gap: 9px; width: 100%; margin: 5px 0; padding-inline: 7px; text-align: left; }
