@@ -644,8 +644,34 @@
   commands['zoom-in'].addEventListener('click', () => changeZoom(zoom * 1.2));
   commands['zoom-out'].addEventListener('click', () => changeZoom(zoom / 1.2));
   commands.fit.addEventListener('click', fit);
-  commands['focus-ai'].addEventListener('click', () => prompt.focus());
+  commands['focus-ai'].addEventListener('click', () => {
+    setAiPanel(true);
+    prompt.focus();
+  });
+  function setAiPanel(open) {
+    $('ai-panel').hidden = !open;
+    $('ai-toggle').setAttribute('aria-expanded', String(open));
+  }
+  document.querySelectorAll('[data-command="toggle-ai"]').forEach(button => {
+    button.addEventListener('click', () => setAiPanel($('ai-panel').hidden));
+  });
+  commands['toggle-palette'].addEventListener('click', () => {
+    const collapsed = $('palette').classList.toggle('is-collapsed');
+    commands['toggle-palette'].setAttribute('aria-expanded', String(!collapsed));
+    commands['toggle-palette'].setAttribute('aria-label', collapsed ? 'Mostrar ferramentas de formas' : 'Ocultar ferramentas de formas');
+    commands['toggle-palette'].textContent = collapsed ? '+' : '−';
+  });
+  commands['toggle-side'].addEventListener('click', () => {
+    const collapsed = $('side').classList.toggle('is-collapsed');
+    commands['toggle-side'].setAttribute('aria-expanded', String(!collapsed));
+    commands['toggle-side'].setAttribute('aria-label', collapsed ? 'Mostrar ferramentas laterais' : 'Ocultar ferramentas laterais');
+    commands['toggle-side'].textContent = collapsed ? '‹' : '›';
+  });
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('ai-panel').hidden) {
+      setAiPanel(false);
+      return;
+    }
     if ($('editor').hidden) return;
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
@@ -778,6 +804,15 @@
     flowConfiguring = false;
     flowPlaying = false;
     flowCurrent = null;
+    setAiPanel(false);
+    $('palette').classList.remove('is-collapsed');
+    $('side').classList.remove('is-collapsed');
+    commands['toggle-palette'].setAttribute('aria-expanded', 'true');
+    commands['toggle-palette'].setAttribute('aria-label', 'Ocultar ferramentas de formas');
+    commands['toggle-palette'].textContent = '−';
+    commands['toggle-side'].setAttribute('aria-expanded', 'true');
+    commands['toggle-side'].setAttribute('aria-label', 'Ocultar ferramentas laterais');
+    commands['toggle-side'].textContent = '›';
     cancelAnimationFrame(flowFrame);
     past = [];
     future = [];

@@ -33,13 +33,18 @@
       </header>
       <div class="studio-body">
         <aside class="studio-palette" aria-label="Formas do diagrama">
-          <h2>Formas</h2>
-          <button type="button" data-shape="process"><span class="studio-shape shape-process"></span>Processo</button>
-          <button type="button" data-shape="decision"><span class="studio-shape shape-decision"></span>Decisão</button>
-          <button type="button" data-shape="database"><span class="studio-shape shape-database"></span>Banco</button>
-          <button type="button" data-shape="terminal"><span class="studio-shape shape-terminal"></span>Início / fim</button>
-          <hr>
-          <button type="button" data-command="connect" aria-pressed="false"><span class="studio-shape shape-arrow">→</span>Conectar</button>
+          <header class="studio-panel-head">
+            <h2>Formas</h2>
+            <button type="button" data-command="toggle-palette" class="studio-hide-button" aria-expanded="true" aria-controls="studio-palette-tools" aria-label="Ocultar ferramentas de formas" title="Ocultar ferramentas">−</button>
+          </header>
+          <div id="studio-palette-tools">
+            <button type="button" data-shape="process"><span class="studio-shape shape-process"></span>Processo</button>
+            <button type="button" data-shape="decision"><span class="studio-shape shape-decision"></span>Decisão</button>
+            <button type="button" data-shape="database"><span class="studio-shape shape-database"></span>Banco</button>
+            <button type="button" data-shape="terminal"><span class="studio-shape shape-terminal"></span>Início / fim</button>
+            <hr>
+            <button type="button" data-command="connect" aria-pressed="false"><span class="studio-shape shape-arrow">→</span>Conectar</button>
+          </div>
         </aside>
         <div class="studio-canvas">
           <div id="studio-viewport" class="studio-viewport" tabindex="0" aria-label="Área de edição do diagrama. Arraste no espaço vazio para selecionar blocos.">
@@ -63,22 +68,33 @@
             <p>Descreva uma arquitetura ou adicione uma forma para começar.</p>
             <button type="button" data-command="focus-ai" class="studio-button">Descrever fluxo</button>
           </div>
+          <div class="studio-bottom-bar">
+            <button id="studio-ai-toggle" type="button" data-command="toggle-ai" class="studio-button studio-ai-toggle" aria-expanded="false" aria-controls="studio-ai-panel"><span aria-hidden="true">✦</span> IA do diagrama</button>
           <div class="studio-zoom" aria-label="Zoom do diagrama" title="Gestos de dois dedos ou Ctrl + roda do mouse">
             <button type="button" data-command="zoom-out" aria-label="Diminuir zoom">−</button>
             <output id="studio-zoom" aria-label="Nível de zoom">100%</output>
             <button type="button" data-command="zoom-in" aria-label="Aumentar zoom">+</button>
             <button type="button" data-command="fit">Enquadrar</button>
           </div>
+          </div>
         </div>
-        <aside class="studio-side">
-          <section>
+        <aside id="studio-ai-panel" class="studio-ai-panel" aria-label="IA do diagrama" hidden>
+          <header class="studio-panel-head">
             <h2>IA do diagrama</h2>
-            <form id="studio-ai-form">
-              <label class="studio-label" for="studio-prompt">O que você quer desenhar ou alterar?</label>
-              <textarea id="studio-prompt" rows="4" maxlength="8000" required placeholder="Ex.: navegador → API → banco. Se o pedido falhar, volte à etapa de pagamento."></textarea>
-              <button id="studio-generate" type="submit" class="studio-button studio-primary">Gerar diagrama</button>
-            </form>
-          </section>
+            <button type="button" data-command="toggle-ai" class="studio-hide-button" aria-label="Fechar IA do diagrama" title="Fechar">×</button>
+          </header>
+          <form id="studio-ai-form">
+            <label class="studio-label" for="studio-prompt">O que você quer desenhar ou alterar?</label>
+            <textarea id="studio-prompt" rows="4" maxlength="8000" required placeholder="Ex.: navegador → API → banco. Se o pedido falhar, volte à etapa de pagamento."></textarea>
+            <button id="studio-generate" type="submit" class="studio-button studio-primary">Gerar diagrama</button>
+          </form>
+        </aside>
+        <aside class="studio-side">
+          <header class="studio-panel-head studio-side-head">
+            <h2>Ferramentas</h2>
+            <button type="button" data-command="toggle-side" class="studio-hide-button" aria-expanded="true" aria-controls="studio-side-tools" aria-label="Ocultar ferramentas laterais" title="Ocultar ferramentas">›</button>
+          </header>
+          <div id="studio-side-tools">
           <section>
             <h2>Fluxo animado</h2>
             <p class="studio-help">Monte a sequência e acompanhe a chamada bloco a bloco.</p>
@@ -107,6 +123,7 @@
               <button type="button" data-command="delete" class="studio-button studio-danger">Remover seleção</button>
             </form>
           </section>
+          </div>
         </aside>
       </div>
   </section>
