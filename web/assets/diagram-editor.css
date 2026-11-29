@@ -62,7 +62,14 @@
   background-size: 20px 20px;
   overscroll-behavior: contain;
 }
-#studio-board { display: block; user-select: none; }
+#studio-surface { position: relative; min-width: 100%; min-height: 100%; }
+#studio-board { position: absolute; display: block; overflow: visible; user-select: none; }
+#studio-marquee {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: #244ad11f;
+  pointer-events: none;
+}
 #studio-empty {
   position: absolute;
   top: 44%;

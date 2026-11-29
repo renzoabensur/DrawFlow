@@ -42,16 +42,19 @@
           <button type="button" data-command="connect" aria-pressed="false"><span class="studio-shape shape-arrow">→</span>Conectar</button>
         </aside>
         <div class="studio-canvas">
-          <div id="studio-viewport" class="studio-viewport" tabindex="0" aria-label="Área de edição do diagrama">
-            <svg id="studio-board" xmlns="http://www.w3.org/2000/svg" aria-label="Diagrama editável">
-              <defs>
-                <marker id="studio-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#697896"/>
-                </marker>
-              </defs>
-              <g id="studio-edges"></g>
-              <g id="studio-nodes"></g>
-            </svg>
+          <div id="studio-viewport" class="studio-viewport" tabindex="0" aria-label="Área de edição do diagrama. Arraste no espaço vazio para selecionar blocos.">
+            <div id="studio-surface">
+              <svg id="studio-board" xmlns="http://www.w3.org/2000/svg" aria-label="Diagrama editável">
+                <defs>
+                  <marker id="studio-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#697896"/>
+                  </marker>
+                </defs>
+                <g id="studio-edges"></g>
+                <g id="studio-nodes"></g>
+              </svg>
+              <div id="studio-marquee" hidden aria-hidden="true"></div>
+            </div>
           </div>
           <div id="studio-empty">
             <span class="studio-empty-symbol" aria-hidden="true"></span>

@@ -3,6 +3,7 @@
   const ns = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById('studio-' + id);
   const board = $('board'), viewport = $('viewport'), title = $('title'), prompt = $('prompt');
+  const surface = $('surface'), marquee = $('marquee');
   const inspector = $('inspector'), status = $('status'), generate = $('generate');
   const shapes = [...document.querySelectorAll('[data-shape]')];
   const commands = Object.fromEntries([...document.querySelectorAll('[data-command]')].map(button => [button.dataset.command, button]));
@@ -19,6 +20,7 @@
   let graph = { nodes: [], edges: [] };
   let project = null, dirty = false, busy = false, selected = null;
   let connecting = false, source = null, drag = null, zoom = 1;
+  let insetX = 0, insetY = 0;
   let past = [], future = [], pollTimer;
 
   window.addEventListener('beforeunload', event => {
@@ -77,11 +79,11 @@
   }
 
   function currentItem() {
-    return selected && graph[selected.kind].find(item => item.id === selected.id);
+    if (selected?.ids.size === 1) return graph[selected.kind].find(item => selected.ids.has(item.id));
   }
 
   function select(kind, id) {
-    selected = id ? { kind, id } : null;
+    selected = id ? { kind, ids: new Set([id]) } : null;
     updateInspector();
     draw();
   }
@@ -89,7 +91,11 @@
   function updateInspector() {
     const item = currentItem();
     inspector.hidden = !item;
-    $('no-selection').hidden = Boolean(item);
+    const notice = $('no-selection');
+    notice.hidden = Boolean(item);
+    notice.textContent = selected?.ids.size > 1
+      ? `${selected.ids.size} blocos selecionados. Arraste um deles para mover o grupo.`
+      : 'Selecione um bloco ou uma conexão para editar.';
     if (!item) return;
     $('label').value = item.label;
     $('node-fields').hidden = selected.kind !== 'nodes';
@@ -170,7 +176,7 @@
 
   function renderNode(node) {
     const group = svg('g', {
-      class: 'studio-node' + ((selected?.kind === 'nodes' && selected.id === node.id) || source === node.id ? ' is-selected' : ''),
+      class: 'studio-node' + ((selected?.kind === 'nodes' && selected.ids.has(node.id)) || source === node.id ? ' is-selected' : ''),
       'data-node': node.id, 'data-color': node.color, transform: `translate(${node.x} ${node.y})`,
       tabindex: 0, role: 'button', 'aria-label': node.label || 'Bloco sem rótulo',
     });
@@ -203,7 +209,7 @@
   function renderEdge(edge, byId) {
     const a = byId.get(edge.source), b = byId.get(edge.target);
     const group = svg('g', {
-      class: 'studio-edge' + (selected?.kind === 'edges' && selected.id === edge.id ? ' is-selected' : ''),
+      class: 'studio-edge' + (selected?.kind === 'edges' && selected.ids.has(edge.id) ? ' is-selected' : ''),
       'data-edge': edge.id, tabindex: 0, role: 'button',
       'aria-label': edge.label || `Conexão de ${a.label} para ${b.label}`,
     });
@@ -239,6 +245,10 @@
   function sizeBoard(width, height) {
     board.setAttribute('width', width * zoom);
     board.setAttribute('height', height * zoom);
+    board.style.left = insetX + 'px';
+    board.style.top = insetY + 'px';
+    surface.style.width = Math.ceil(width * zoom + 2 * insetX) + 'px';
+    surface.style.height = Math.ceil(height * zoom + 2 * insetY) + 'px';
     $('zoom').textContent = Math.round(zoom * 100) + '%';
   }
 
@@ -248,13 +258,13 @@
 
   function changeZoom(value, pointer) {
     const previous = zoom;
-    zoom = clamp(value, .12, 2.4);
+    zoom = clamp(value, .04, 2.4);
     if (previous === zoom) return;
     const rect = viewport.getBoundingClientRect();
     const x = pointer ? pointer.clientX - rect.left : viewport.clientWidth / 2;
     const y = pointer ? pointer.clientY - rect.top : viewport.clientHeight / 2;
-    const targetX = (viewport.scrollLeft + x) * zoom / previous - x;
-    const targetY = (viewport.scrollTop + y) * zoom / previous - y;
+    const targetX = insetX + (viewport.scrollLeft + x - insetX) * zoom / previous - x;
+    const targetY = insetY + (viewport.scrollTop + y - insetY) * zoom / previous - y;
     const { width, height } = board.viewBox.baseVal;
     sizeBoard(width, height);
     viewport.scrollTo(targetX, targetY);
@@ -286,18 +296,28 @@
   viewport.addEventListener('gestureend', () => { gestureZoom = undefined; });
 
   function fit() {
+    if (!viewport.clientWidth || !viewport.clientHeight) return;
     if (!graph.nodes.length) {
-      changeZoom(1);
+      insetX = insetY = 0;
+      zoom = 1;
+      draw();
+      viewport.scrollTo(0, 0);
       return;
     }
-    const left = Math.min(...graph.nodes.map(node => node.x));
-    const top = Math.min(...graph.nodes.map(node => node.y));
-    const right = Math.max(...graph.nodes.map(node => node.x + node.width));
-    const bottom = Math.max(...graph.nodes.map(node => node.y + node.height));
-    if (!viewport.clientWidth || !viewport.clientHeight) return;
-    zoom = clamp(Math.min(1, (viewport.clientWidth - 70) / (right - left), (viewport.clientHeight - 80) / (bottom - top)), .12, 1);
+    const bounds = [$('nodes').getBBox()];
+    if (graph.edges.length) bounds.push($('edges').getBBox());
+    const left = Math.min(...bounds.map(box => box.x));
+    const top = Math.min(...bounds.map(box => box.y));
+    const right = Math.max(...bounds.map(box => box.x + box.width));
+    const bottom = Math.max(...bounds.map(box => box.y + box.height));
+    // A half-screen gutter on each side keeps even blocks at the board origin centerable.
+    insetX = viewport.clientWidth / 2;
+    insetY = viewport.clientHeight / 2;
+    zoom = clamp(Math.min(1, (viewport.clientWidth - 70) / (right - left),
+      (viewport.clientHeight - 80) / (bottom - top)), .04, 1);
     draw();
-    viewport.scrollTo(left * zoom - 30, top * zoom - 30);
+    viewport.scrollTo(insetX + (left + right) / 2 * zoom - viewport.clientWidth / 2,
+      insetY + (top + bottom) / 2 * zoom - viewport.clientHeight / 2);
   }
 
   function activateNode(id) {
@@ -321,54 +341,94 @@
     const edge = { id: crypto.randomUUID(), source: from, target: id, label: '' };
     commit(() => {
       graph.edges.push(edge);
-      selected = { kind: 'edges', id: edge.id };
+      selected = { kind: 'edges', ids: new Set([edge.id]) };
     });
   }
 
-  board.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || board.dataset.locked === 'true') return;
+  viewport.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || drag || board.dataset.locked === 'true') return;
     const node = event.target.closest('[data-node]');
     const edge = event.target.closest('[data-edge]');
-    if (!node) {
-      if (!connecting) select(edge ? 'edges' : null, edge?.dataset.edge);
+    if (!node && (edge || connecting)) {
+      if (!connecting) select('edges', edge.dataset.edge);
       return;
     }
-    const id = node.dataset.node;
-    activateNode(id);
-    if (selected?.kind !== 'nodes' || selected.id !== id || connecting) return;
+    if (node && connecting) {
+      activateNode(node.dataset.node);
+      return;
+    }
+    if (!node && event.pointerType === 'touch') {
+      select(null);
+      return;
+    }
     const point = world(event.clientX, event.clientY);
-    const item = currentItem();
-    drag = { pointer: event.pointerId, point, x: item.x, y: item.y, before: copy(graph), moved: false };
-    board.setPointerCapture(event.pointerId);
+    if (node) {
+      const id = node.dataset.node;
+      if (selected?.kind !== 'nodes' || !selected.ids.has(id)) select('nodes', id);
+      const positions = graph.nodes.filter(item => selected.ids.has(item.id))
+        .map(item => ({ item, x: item.x, y: item.y }));
+      drag = {
+        pointer: event.pointerId, point, positions, before: copy(graph),
+        minX: -Math.min(...positions.map(position => position.x)),
+        maxX: 5000 - Math.max(...positions.map(position => position.x)),
+        minY: -Math.min(...positions.map(position => position.y)),
+        maxY: 5000 - Math.max(...positions.map(position => position.y)),
+      };
+    } else {
+      select(null);
+      drag = { pointer: event.pointerId, point };
+    }
+    viewport.setPointerCapture(event.pointerId);
     viewport.focus({ preventScroll: true });
     event.preventDefault();
   });
 
-  board.addEventListener('pointermove', event => {
+  viewport.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.pointer) return;
     const point = world(event.clientX, event.clientY);
-    const item = currentItem();
-    const x = clamp(Math.round(drag.x + point.x - drag.point.x), 0, 5000);
-    const y = clamp(Math.round(drag.y + point.y - drag.point.y), 0, 5000);
-    if (item.x === x && item.y === y) return;
-    drag.moved = true;
-    item.x = x;
-    item.y = y;
+    if (drag.positions) {
+      const dx = clamp(Math.round(point.x - drag.point.x), drag.minX, drag.maxX);
+      const dy = clamp(Math.round(point.y - drag.point.y), drag.minY, drag.maxY);
+      for (const { item, x, y } of drag.positions) {
+        item.x = x + dx;
+        item.y = y + dy;
+      }
+      drag.moved = Boolean(dx || dy);
+    } else {
+      const left = Math.min(point.x, drag.point.x), right = Math.max(point.x, drag.point.x);
+      const top = Math.min(point.y, drag.point.y), bottom = Math.max(point.y, drag.point.y);
+      if (marquee.hidden && Math.max(right - left, bottom - top) * zoom < 4) return;
+      marquee.hidden = false;
+      marquee.style.left = insetX + left * zoom + 'px';
+      marquee.style.top = insetY + top * zoom + 'px';
+      marquee.style.width = (right - left) * zoom + 'px';
+      marquee.style.height = (bottom - top) * zoom + 'px';
+      const ids = new Set(graph.nodes.filter(node => node.x <= right && node.x + node.width >= left &&
+        node.y <= bottom && node.y + node.height >= top).map(node => node.id));
+      selected = ids.size ? { kind: 'nodes', ids } : null;
+      updateInspector();
+    }
     draw();
   });
 
   function endDrag(event) {
     if (!drag || event.pointerId !== drag.pointer) return;
-    if (drag.moved) {
-      checkpoint(drag.before);
-      markDirty();
+    if (drag.positions && drag.moved) {
+      if (event.type === 'pointercancel') {
+        graph = drag.before;
+        draw();
+      } else {
+        checkpoint(drag.before);
+        markDirty();
+      }
     }
     drag = null;
+    marquee.hidden = true;
   }
 
-  board.addEventListener('pointerup', endDrag);
-  board.addEventListener('pointercancel', endDrag);
-  board.addEventListener('lostpointercapture', endDrag);
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+  viewport.addEventListener('lostpointercapture', endDrag);
   board.addEventListener('keydown', event => {
     if (board.dataset.locked === 'true' || !['Enter', ' '].includes(event.key)) return;
     const node = event.target.closest('[data-node]');
@@ -381,11 +441,11 @@
   });
 
   function deleteSelection() {
-    if (!currentItem() || commands.delete.disabled) return;
-    const { kind, id } = selected;
+    if (!selected || commands.delete.disabled) return;
+    const { kind, ids } = selected;
     commit(() => {
-      graph[kind] = graph[kind].filter(item => item.id !== id);
-      if (kind === 'nodes') graph.edges = graph.edges.filter(edge => edge.source !== id && edge.target !== id);
+      graph[kind] = graph[kind].filter(item => !ids.has(item.id));
+      if (kind === 'nodes') graph.edges = graph.edges.filter(edge => !ids.has(edge.source) && !ids.has(edge.target));
       selected = null;
       stopConnecting();
     });
@@ -396,12 +456,12 @@
       stopConnecting();
       const shape = button.dataset.shape;
       const [label, color, width, height] = defaults[shape];
-      const x = clamp(Math.round((viewport.scrollLeft + 34) / zoom + (graph.nodes.length % 6) * 22), 0, 5000);
-      const y = clamp(Math.round((viewport.scrollTop + 30) / zoom + (graph.nodes.length % 6) * 34), 0, 5000);
+      const x = clamp(Math.round((viewport.scrollLeft + 34 - insetX) / zoom + (graph.nodes.length % 6) * 22), 0, 5000);
+      const y = clamp(Math.round((viewport.scrollTop + 30 - insetY) / zoom + (graph.nodes.length % 6) * 34), 0, 5000);
       const item = { id: crypto.randomUUID(), label, color, shape, width, height, x, y };
       commit(() => {
         graph.nodes.push(item);
-        selected = { kind: 'nodes', id: item.id };
+        selected = { kind: 'nodes', ids: new Set([item.id]) };
       });
     });
   }
@@ -412,7 +472,7 @@
       say(dirty ? 'Alterações pendentes.' : '');
     } else {
       connecting = true;
-      source = selected?.kind === 'nodes' ? selected.id : null;
+      source = selected?.kind === 'nodes' ? currentItem()?.id || null : null;
       commands.connect.setAttribute('aria-pressed', 'true');
       say(source ? 'Selecione o bloco de destino.' : 'Selecione o bloco de origem.');
     }
@@ -454,7 +514,7 @@
     }
     if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
-      if (currentItem()) {
+      if (selected) {
         event.preventDefault();
         deleteSelection();
       }
@@ -575,6 +635,8 @@
     past = [];
     future = [];
     zoom = 1;
+    insetX = insetY = 0;
+    marquee.hidden = true;
     viewport.scrollTo(0, 0);
     stopConnecting();
     updateInspector();
